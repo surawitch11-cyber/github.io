@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Quiz Arena | Admin Taro</title>
+
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- PeerJS for Live Camera Call between Real Users -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+  <!-- MediaPipe Hands for Hand Gesture Recognition -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    * { font-family: 'Prompt', sans-serif; }
+    body {
+      background: radial-gradient(circle at top left, #1e1b4b, #0f172a 50%, #020617 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(30, 41, 59, 0.68);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+    }
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 38px rgba(59, 130, 246, 0.75); }
+    }
+    .glow-btn {
+      animation: pulseGlow 2.5s infinite;
+    }
+    .countdown-pop {
+      animation: popScale 0.9s ease-in-out;
+    }
+    @keyframes popScale {
+      0% { transform: scale(0.4); opacity: 0; }
+      50% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- ลิงก์ Google Apps Script Web App ของคุณ -->
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwDV8G1kmyfcpMoB8qCord0ZQWfJXlFWVXzPzq9Z2JGuqXHwNYTDDAApJ0Ox6SIuDny/exec";
+  </script>
+
+  <!-- Global Toast Notification -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden transform transition-all duration-300">
+    <div class="glass px-5 py-3.5 rounded-2xl border-l-4 border-emerald-400 flex items-center gap-3 shadow-2xl">
+      <span id="toast-icon" class="text-xl">✨</span>
+      <p id="toast-msg" class="text-sm font-medium text-white"></p>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       1. AUTH SCREEN (เข้าสู่ระบบ / สร้างบัญชี)
+  =========================================== -->
+  <div id="screen-auth" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-3xl p-8 relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl"></div>
+      <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl"></div>
+
+      <div class="text-center mb-8 relative">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-indigo-600 text-3xl shadow-lg mb-4">
+          🖐️
+        </div>
+        <h1 class="text-2xl font-bold bg-gradient-to-r from-white via-indigo-200 to-emerald-200 bg-clip-text text-transparent">
+          Live Quiz Arena
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">เกมตอบคำถามผ่านกล้อง เล่นสดกับคนจริง &amp; Admin Taro</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900/80 rounded-2xl mb-6 border border-white/5">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-sm font-semibold transition-all bg-indigo-600 text-white shadow-md">
+          เข้าสู่ระบบ
+        </button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-400 hover:text-white">
+          สร้างบัญชี
+        </button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อเล่นผู้ใช้งาน</label>
+          <input type="text" id="login-nickname" required placeholder="กรอกชื่อเล่นของคุณ..."
+            class="w-full px-4 py-3.5 rounded-xl bg-slate-900/70 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition" />
+        </div>
+        <button type="submit" id="btn-login" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold shadow-lg transition transform active:scale-[0.99]">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อ - นามสกุล</label>
+          <input type="text" id="reg-fullname" required placeholder="เช่น สมชาย ใจดี"
+            class="w-full px-4 py-3 rounded-xl bg-slate-900/70 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อเล่น</label>
+            <input type="text" id="reg-nickname" required placeholder="ตั้งชื่อเล่น"
+              class="w-full px-4 py-3 rounded-xl bg-slate-900/70 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">อายุ</label>
+            <input type="number" id="reg-age" required min="5" max="99" placeholder="ปี"
+              class="w-full px-4 py-3 rounded-xl bg-slate-900/70 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
+          </div>
+        </div>
+        <button type="submit" id="btn-register" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold shadow-lg transition transform active:scale-[0.99]">
+          ยืนยันการสร้างบัญชี
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       2. PLAYER LOBBY & RULES + SHOP
+  =========================================== -->
+  <div id="screen-lobby" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="glass w-full max-w-2xl rounded-3xl p-6 md:p-8">
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-600/30 border border-indigo-400/30 flex items-center justify-center text-2xl">
+            👤
+          </div>
+          <div>
+            <h2 id="lobby-player-name" class="text-lg font-bold text-white">ชื่อผู้เล่น</h2>
+            <p id="lobby-player-sub" class="text-xs text-slate-400">อายุ - ปี</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center gap-2">
+            <span class="text-lg">🪙</span>
+            <div>
+              <p class="text-[10px] text-amber-300/80 leading-none">เหรียญของคุณ</p>
+              <p id="lobby-coins" class="text-base font-bold text-amber-400">0</p>
+            </div>
+          </div>
+          <button onclick="logout()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">
+            ออก
+          </button>
+        </div>
+      </div>
+
+      <!-- Rules Card -->
+      <div class="my-6 bg-slate-900/60 rounded-2xl p-5 border border-white/10 space-y-3">
+        <h3 class="text-base font-bold text-indigo-300 flex items-center gap-2">
+          📜 กติกาและเงื่อนไขการเล่น
+        </h3>
+        <ul class="space-y-2.5 text-sm text-slate-300">
+          <li class="flex items-start gap-2.5">
+            <span class="text-emerald-400 font-bold">1.</span>
+            <span>ระบบจะ<strong>เปิดกล้องอัตโนมัติ</strong> (และ<strong>ปิดไมโครโฟน</strong>) คุณและ <strong>Admin Taro</strong> จะเห็นหน้ากันสดๆ แบบคนจริงเล่นด้วยกัน</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-emerald-400 font-bold">2.</span>
+            <span><strong>ตอบข้อ 1:</strong> ให้ยก <span class="text-indigo-300 font-semibold">มือซ้าย</span> กางนิ้วออกเป็น <span class="text-indigo-300 font-semibold">เลข 5 (ครบ 5 นิ้ว)</span> ยกขึ้นในกล้อง</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-emerald-400 font-bold">3.</span>
+            <span><strong>ตอบข้อ 2:</strong> ให้ยก <span class="text-pink-300 font-semibold">มือขวา</span> ขึ้น และ<span class="underline decoration-pink-400">เก็บมือซ้ายไว้ด้านหลังไม่ให้กล้องเห็น</span> (เห็นได้แค่นิดหน่อยหรือเห็นแค่ข้อศอกเท่านั้น)</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-amber-400 font-bold">4.</span>
+            <span>ตอบถูกแต่ละข้อรับ <strong>1 เหรียญ</strong> หากแอดมินพบการโกง แอดมินสามารถสั่ง <strong>Ban พักบัญชี 1 นาที</strong> ได้ทันที</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Active Shield Banner -->
+      <div id="shield-active-banner" class="hidden mb-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-900/60 to-teal-900/60 border border-emerald-400/40 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">🛡️</span>
+          <div>
+            <p class="text-sm font-bold text-emerald-300">เปิดใช้งานสิทธิ์งดแบนอยู่!</p>
+            <p class="text-xs text-emerald-100/80">แจ้งเตือนไปยัง Google Sheets แอดมินแล้ว</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <p class="text-[10px] text-emerald-300">เวลาคงเหลือ</p>
+          <p id="shield-timer-text" class="text-xl font-extrabold text-white">01:00</p>
+        </div>
+      </div>
+
+      <!-- Waiting Status -->
+      <div id="waiting-box" class="hidden mb-5 p-4 rounded-2xl bg-indigo-950/70 border border-indigo-500/40 text-center space-y-2">
+        <div class="inline-block w-6 h-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
+        <p id="waiting-msg" class="text-sm font-medium text-indigo-200">กำลังส่งสัญญาณหา Admin Taro กรุณารอสักครู่...</p>
+        <p id="admin-absent-msg" class="hidden text-sm font-bold text-rose-400 bg-rose-950/60 py-2 px-3 rounded-xl border border-rose-500/30">
+          ⚠️ แอดมินยังไม่อยู่ (รอเกิน 1 นาทีแล้ว สามารถรอต่อหรือลองใหม่ภายหลัง)
+        </p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="space-y-3">
+        <button id="btn-ready" onclick="playerPressReady()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-lg shadow-xl glow-btn transition transform active:scale-[0.99]">
+          พร้อมเล่นเกม (READY)
+        </button>
+
+        <!-- Shop Button right below Ready -->
+        <button onclick="openShopModal()" class="w-full py-3 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border border-amber-400/30 text-amber-300 font-semibold text-sm flex items-center justify-center gap-2 transition">
+          <span>🛒</span> ช็อปไอเทมพิเศษ (งดแบน 1 นาที)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div id="modal-shop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-3xl p-6 border border-amber-400/30">
+      <div class="flex items-center justify-between pb-4 border-b border-white/10">
+        <h3 class="text-lg font-bold text-amber-300 flex items-center gap-2">🛒 ร้านค้าไอเทม (Shop)</h3>
+        <button onclick="closeShopModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <div class="py-5">
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">🛡️</span>
+              <h4 class="font-bold text-white">งดแบนเป็นเวลา 1 นาที</h4>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">ป้องกันการถูกแบนและแจ้งสถานะไปยัง Google Sheets ของแอดมินทันที</p>
+            <p class="text-xs font-semibold text-amber-400 mt-2">ราคา: 1 เหรียญ</p>
+          </div>
+          <button onclick="buyUnbanShield()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shrink-0 transition">
+            กดใช้งาน
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       3. ADMIN TARO DASHBOARD (ตารางคิวผู้เล่น)
+  =========================================== -->
+  <div id="screen-admin" class="hidden min-h-screen p-4 md:p-8">
+    <div class="max-w-5xl mx-auto space-y-6">
+      <!-- Admin Header -->
+      <div class="glass rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-3xl shadow-lg">
+            👑
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl font-extrabold text-white">แอดมินทาโร่ (Admin Taro)</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ONLINE</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">หน้าจอควบคุมห้องแข่งขัน • ไม่ต้องกด Ready สามารถกด Join ผู้เล่นจริงได้ทันที</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="fetchAdminQueue()" class="px-4 py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/30 text-indigo-200 text-xs font-semibold transition">
+            🔄 รีเฟรชตาราง
+          </button>
+          <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+            ออกจากระบบ
+          </button>
+        </div>
+      </div>
+
+      <!-- Queue Table Card -->
+      <div class="glass rounded-3xl p-6 overflow-hidden">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            📋 ตารางรายชื่อผู้เล่นที่กด Ready รออยู่
+          </h2>
+          <span id="admin-queue-count" class="text-xs text-slate-400">กำลังค้นหาผู้เล่น...</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/10 text-xs text-slate-400 uppercase">
+                <th class="py-3.5 px-4">ชื่อ - นามสกุล</th>
+                <th class="py-3.5 px-4">ชื่อเล่น</th>
+                <th class="py-3.5 px-4">สถานะ</th>
+                <th class="py-3.5 px-4 text-right">เข้าร่วมเล่น</th>
+              </tr>
+            </thead>
+            <tbody id="admin-queue-tbody" class="divide-y divide-white/5 text-sm">
+              <tr>
+                <td colspan="4" class="py-10 text-center text-slate-400">ยังไม่มีผู้เล่นกด Ready ในขณะนี้...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       4. SPLIT-SCREEN ARENA (หน้าจอแบ่งครึ่งแข่งสด)
+  =========================================== -->
+  <div id="screen-arena" class="hidden fixed inset-0 bg-slate-950 flex flex-col z-40">
+
+    <!-- Countdown Overlay (3.. 2.. 1.. ช้าๆ) -->
+    <div id="countdown-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center">
+      <p class="text-indigo-300 text-lg font-medium mb-2 tracking-widest uppercase">เตรียมตัวเปิดกล้องและตั้งท่ามือ</p>
+      <div id="countdown-number" class="text-9xl font-black text-white countdown-pop drop-shadow-[0_0_35px_rgba(99,102,241,0.9)]">
+        3
+      </div>
+    </div>
+
+    <!-- Ban Overlay (เมื่อผู้เล่นถูกแบน 1 นาที) -->
+    <div id="ban-overlay" class="hidden fixed inset-0 z-50 bg-rose-950/95 backdrop-blur-lg flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-20 h-20 rounded-full bg-rose-500/20 border-2 border-rose-500 flex items-center justify-center text-4xl mb-4 animate-bounce">
+        🚫
+      </div>
+      <h2 class="text-3xl font-extrabold text-white mb-2">บัญชีของคุณถูกระงับชั่วคราว!</h2>
+      <p class="text-rose-200 text-sm max-w-md mb-6">แอดมินตรวจพบการทำผิดกติกา คุณจะไม่สามารถขยับหรือตอบคำถามได้จนกว่าจะครบ 1 นาที</p>
+      <div class="px-8 py-4 rounded-2xl bg-black/40 border border-rose-400/30">
+        <p class="text-xs text-rose-300 mb-1">เหลือเวลาพักบัญชี</p>
+        <p id="ban-countdown-text" class="text-4xl font-black text-white">01:00</p>
+      </div>
+    </div>
+
+    <!-- Top Arena Bar -->
+    <div class="h-14 bg-slate-900/90 border-b border-white/10 px-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span> LIVE CAM (ปิดไมค์)
+        </span>
+        <span id="arena-question-progress" class="text-xs text-slate-300 font-medium">ข้อที่ 1</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Admin Ban Button (เห็นเฉพาะฝั่งแอดมิน) -->
+        <button id="btn-admin-ban" onclick="adminBanPlayer()" class="hidden px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg transition">
+          🚫 Ban ผู้เล่น (1 นาที)
+        </button>
+        <button onclick="exitArena()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+          จบเกม
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Split Screen (ซ้าย: ผู้เล่น | ขีดสีขาวคั่นกลาง | ขวา: Admin Taro) -->
+    <div class="flex-1 grid grid-cols-1 md:grid-cols-2 relative overflow-hidden">
+
+      <!-- เส้นสีขาวคั่นกลางหน้าจอ -->
+      <div class="hidden md:block absolute top-0 bottom-0 left-1/2 w-[3px] bg-white z-20 shadow-[0_0_15px_rgba(255,255,255,0.8)]"></div>
+      <div class="block md:hidden absolute left-0 right-0 top-1/2 h-[3px] bg-white z-20"></div>
+
+      <!-- ================= ฝั่งซ้าย: ชื่อผู้เล่น ================= -->
+      <div class="relative flex flex-col justify-between p-4 bg-slate-900/40 overflow-hidden">
+        <!-- Header ชื่อซ้าย -->
+        <div class="z-10 flex items-center justify-between">
+          <div class="px-4 py-1.5 rounded-full bg-indigo-600/90 text-white font-bold text-sm shadow-lg flex items-center gap-2">
+            <span>👤</span>
+            <span id="arena-left-name">ชื่อผู้เล่น</span>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-black/60 border border-amber-400/40 text-amber-300 text-xs font-bold">
+            🪙 <span id="arena-left-coins">0</span> เหรียญ
+          </div>
+        </div>
+
+        <!-- Video Box ซ้าย -->
+        <div class="relative my-2 flex-1 rounded-2xl overflow-hidden bg-slate-950 border border-white/10 flex items-center justify-center">
+          <video id="video-left" autoplay playsinline muted class="w-full h-full object-cover mirror-video"></video>
+          <canvas id="canvas-left" class="absolute inset-0 w-full h-full pointer-events-none mirror-video"></canvas>
+
+          <!-- Hand Gesture Indicator -->
+          <div id="gesture-badge-left" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-md text-xs font-semibold text-slate-200 border border-white/10">
+            🖐️ รอตรวจจับท่าชูมือ...
+          </div>
+        </div>
+
+        <!-- Question Box ฝั่งซ้าย (แสดงเฉพาะเมื่อเราคือผู้เล่น) -->
+        <div id="quiz-box-left" class="z-10 glass rounded-2xl p-4 border border-indigo-400/30">
+          <p id="q-text-left" class="text-sm md:text-base font-bold text-white mb-2.5">กำลังโหลดคำถาม...</p>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div id="opt1-left" class="p-2.5 rounded-xl bg-slate-800/90 border border-indigo-500/30">
+              <span class="font-bold text-indigo-400">ข้อ 1 (ชูมือซ้าย 5 นิ้ว):</span>
+              <span id="opt1-text-left" class="text-white ml-1">-</span>
+            </div>
+            <div id="opt2-left" class="p-2.5 rounded-xl bg-slate-800/90 border border-pink-500/30">
+              <span class="font-bold text-pink-400">ข้อ 2 (ชูมือขวา/ซ่อนซ้าย):</span>
+              <span id="opt2-text-left" class="text-white ml-1">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= ฝั่งขวา: Admin Taro ================= -->
+      <div class="relative flex flex-col justify-between p-4 bg-slate-900/40 overflow-hidden">
+        <!-- Header ชื่อขวา -->
+        <div class="z-10 flex items-center justify-between">
+          <div class="px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-extrabold text-sm shadow-lg flex items-center gap-2">
+            <span>👑</span>
+            <span>Admin Taro</span>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-black/60 border border-amber-400/40 text-amber-300 text-xs font-bold">
+            🪙 <span id="arena-right-coins">0</span> เหรียญ
+          </div>
+        </div>
+
+        <!-- Video Box ขวา -->
+        <div class="relative my-2 flex-1 rounded-2xl overflow-hidden bg-slate-950 border border-white/10 flex items-center justify-center">
+          <video id="video-right" autoplay playsinline muted class="w-full h-full object-cover mirror-video"></video>
+          <canvas id="canvas-right" class="absolute inset-0 w-full h-full pointer-events-none mirror-video"></canvas>
+
+          <div id="gesture-badge-right" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-md text-xs font-semibold text-slate-200 border border-white/10">
+            🖐️ รอตรวจจับท่าชูมือ...
+          </div>
+        </div>
+
+        <!-- Question Box ฝั่งขวา (แสดงเฉพาะเมื่อเราคือ Admin Taro - คนละชุดคำถามกัน) -->
+        <div id="quiz-box-right" class="hidden z-10 glass rounded-2xl p-4 border border-amber-400/30">
+          <p id="q-text-right" class="text-sm md:text-base font-bold text-white mb-2.5">กำลังโหลดคำถามแอดมิน...</p>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div id="opt1-right" class="p-2.5 rounded-xl bg-slate-800/90 border border-indigo-500/30">
+              <span class="font-bold text-indigo-400">ข้อ 1 (ชูมือซ้าย 5 นิ้ว):</span>
+              <span id="opt1-text-right" class="text-white ml-1">-</span>
+            </div>
+            <div id="opt2-right" class="p-2.5 rounded-xl bg-slate-800/90 border border-pink-500/30">
+              <span class="font-bold text-pink-400">ข้อ 2 (ชูมือขวา/ซ่อนซ้าย):</span>
+              <span id="opt2-text-right" class="text-white ml-1">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Placeholder เมื่อผู้เล่นมองฝั่งแอดมิน (ซ่อนคำถามแอดมินเพื่อไม่ให้ลอก) -->
+        <div id="quiz-hidden-right" class="z-10 glass rounded-2xl p-4 border border-white/10 text-center">
+          <p class="text-xs text-slate-400">🔒 คำถามฝั่ง <strong class="text-amber-300">Admin Taro</strong> เป็นชุดคำถามแยกเฉพาะตัว (ป้องกันการลอกคำตอบ)</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JAVASCRIPT LOGIC
+  =========================================== -->
+  <script>
+    let currentUser = null;
+    let isAdmin = false;
+    let peer = null;
+    let myPeerId = null;
+    let localStream = null;
+    let activeCall = null;
+
+    let queuePollInterval = null;
+    let matchPollInterval = null;
+    let adminAbsentTimeout = null;
+    let shieldTimerInterval = null;
+    let isShieldActive = false;
+    let isBanned = false;
+
+    let questionsList = [];
+    let currentQIndex = 0;
+    let answerCooldown = false;
+    let opponentNickname = "";
+
+    function showToast(msg, icon = "✨") {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").innerText = msg;
+      document.getElementById("toast-icon").innerText = icon;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 3500);
+    }
+
+    async function callGAS(payload) {
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      } catch (e) {
+        console.error(e);
+        return { status: "error", message: "เชื่อมต่อ Google Sheets ไม่สำเร็จ" };
+      }
+    }
+
+    function showScreen(id) {
+      ["screen-auth", "screen-lobby", "screen-admin", "screen-arena"].forEach(s => {
+        document.getElementById(s).classList.add("hidden");
+      });
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("form-login").classList.toggle("hidden", !isLogin);
+      document.getElementById("form-register").classList.toggle("hidden", isLogin);
+
+      document.getElementById("tab-login").className = isLogin
+        ? "py-2.5 rounded-xl text-sm font-semibold transition-all bg-indigo-600 text-white shadow-md"
+        : "py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-400 hover:text-white";
+      document.getElementById("tab-register").className = !isLogin
+        ? "py-2.5 rounded-xl text-sm font-semibold transition-all bg-emerald-600 text-white shadow-md"
+        : "py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-400 hover:text-white";
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btn-register");
+      btn.disabled = true;
+      btn.innerText = "กำลังบันทึกข้อมูลลง Google Sheets...";
+
+      const fullname = document.getElementById("reg-fullname").value.trim();
+      const nickname = document.getElementById("reg-nickname").value.trim();
+      const age = document.getElementById("reg-age").value.trim();
+
+      const res = await callGAS({ action: "register", fullname, nickname, age });
+      btn.disabled = false;
+      btn.innerText = "ยืนยันการสร้างบัญชี";
+
+      if (res.status === "success") {
+        showToast("สร้างบัญชีสำเร็จ! กรุณาเข้าสู่ระบบ", "✅");
+        document.getElementById("login-nickname").value = nickname;
+        switchAuthTab("login");
+      } else {
+        showToast(res.message || "เกิดข้อผิดพลาด", "❌");
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const inputName = document.getElementById("login-nickname").value.trim();
+      const btn = document.getElementById("btn-login");
+      btn.disabled = true;
+      btn.innerText = "กำลังตรวจสอบบัญชี...";
+
+      if (inputName.toLowerCase() === "ad@mintaro") {
+        isAdmin = true;
+        currentUser = { fullname: "แอดมินทาโร่", nickname: "Admin Taro", age: 26, coins: 999 };
+        initPeer();
+        showScreen("screen-admin");
+        fetchAdminQueue();
+        queuePollInterval = setInterval(fetchAdminQueue, 4000);
+        btn.disabled = false;
+        btn.innerText = "เข้าสู่ระบบ";
+        showToast("ยินดีต้อนรับ แอดมินทาโร่!", "👑");
+        return;
+      }
+
+      const res = await callGAS({ action: "login", nickname: inputName });
+      btn.disabled = false;
+      btn.innerText = "เข้าสู่ระบบ";
+
+      if (res.status === "success") {
+        isAdmin = false;
+        currentUser = res.user;
+        document.getElementById("lobby-player-name").innerText = `${currentUser.fullname} (${currentUser.nickname})`;
+        document.getElementById("lobby-player-sub").innerText = `อายุ ${currentUser.age} ปี`;
+        document.getElementById("lobby-coins").innerText = currentUser.coins;
+        initPeer();
+        showScreen("screen-lobby");
+        showToast(`เข้าสู่ระบบสำเร็จ สวัสดี ${currentUser.nickname}`, "🎉");
+      } else {
+        showToast(res.message || "ไม่พบบัญชี", "❌");
+      }
+    }
+
+    function logout() {
+      clearInterval(queuePollInterval);
+      clearInterval(matchPollInterval);
+      location.reload();
+    }
+
+    function initPeer() {
+      peer = new Peer();
+      peer.on("open", id => {
+        myPeerId = id;
+      });
+
+      peer.on("call", async call => {
+        await startLocalCamera();
+        call.answer(localStream);
+        activeCall = call;
+        call.on("stream", remoteStream => {
+          attachRemoteStream(remoteStream);
+        });
+      });
+    }
+
+    async function startLocalCamera() {
+      if (localStream) return localStream;
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480, facingMode: "user" },
+          audio: false
+        });
+        return localStream;
+      } catch (err) {
+        showToast("กรุณาอนุญาตให้เว็บไซต์เข้าถึงกล้องเพื่อเล่นเกม", "📷");
+        throw err;
+      }
+    }
+
+    function attachRemoteStream(remoteStream) {
+      if (isAdmin) {
+        document.getElementById("video-left").srcObject = remoteStream;
+      } else {
+        document.getElementById("video-right").srcObject = remoteStream;
+      }
+    }
+
+    function openShopModal() {
+      document.getElementById("modal-shop").classList.remove("hidden");
+    }
+    function closeShopModal() {
+      document.getElementById("modal-shop").classList.add("hidden");
+    }
+
+    async function buyUnbanShield() {
+      if (isShieldActive) {
+        showToast("คุณเปิดใช้งานงดแบน 1 นาทีอยู่แล้ว", "🛡️");
+        return;
+      }
+      const res = await callGAS({ action: "use_unban_shield", nickname: currentUser.nickname });
+      if (res.status === "success") {
+        currentUser.coins = res.coins;
+        document.getElementById("lobby-coins").innerText = currentUser.coins;
+        closeShopModal();
+        showToast("เปิดใช้งานงดแบน 1 นาที! แจ้งไปยัง Sheets แอดมินแล้ว", "🛡️");
+        startShieldCountdown();
+      } else {
+        showToast(res.message || "เหรียญไม่พอ", "🪙");
+      }
+    }
+
+    function startShieldCountdown() {
+      isShieldActive = true;
+      let timeLeft = 60;
+      const banner = document.getElementById("shield-active-banner");
+      const timerText = document.getElementById("shield-timer-text");
+      banner.classList.remove("hidden");
+
+      clearInterval(shieldTimerInterval);
+      shieldTimerInterval = setInterval(async () => {
+        timeLeft--;
+        const sec = timeLeft < 10 ? "0" + timeLeft : timeLeft;
+        timerText.innerText = `00:${sec}`;
+
+        if (timeLeft <= 0) {
+          clearInterval(shieldTimerInterval);
+          isShieldActive = false;
+          banner.classList.add("hidden");
+          await callGAS({ action: "expire_unban_shield", nickname: currentUser.nickname });
+          showToast("หมดเวลาสิทธิ์งดแบน 1 นาทีแล้ว", "⏱️");
+        }
+      }, 1000);
+    }
+
+    async function playerPressReady() {
+      await startLocalCamera();
+      const btn = document.getElementById("btn-ready");
+      btn.disabled = true;
+      btn.innerText = "กำลังรอ Admin Taro กดเข้าร่วม...";
+
+      document.getElementById("waiting-box").classList.remove("hidden");
+      document.getElementById("admin-absent-msg").classList.add("hidden");
+
+      await callGAS({
+        action: "ready",
+        fullname: currentUser.fullname,
+        nickname: currentUser.nickname,
+        peerId: myPeerId
+      });
+
+      clearTimeout(adminAbsentTimeout);
+      adminAbsentTimeout = setTimeout(() => {
+        document.getElementById("admin-absent-msg").classList.remove("hidden");
+      }, 60000);
+
+      clearInterval(matchPollInterval);
+      matchPollInterval = setInterval(async () => {
+        const res = await callGAS({ action: "check_match", nickname: currentUser.nickname });
+        if (res.status === "success" && res.matchStatus === "playing") {
+          clearInterval(matchPollInterval);
+          clearTimeout(adminAbsentTimeout);
+          opponentNickname = "Admin Taro";
+          enterArena();
+        }
+      }, 2500);
+    }
+
+    async function fetchAdminQueue() {
+      const res = await callGAS({ action: "get_queue" });
+      const tbody = document.getElementById("admin-queue-tbody");
+      const countEl = document.getElementById("admin-queue-count");
+
+      if (res.status === "success") {
+        const q = res.queue;
+        countEl.innerText = `กำลังรอ ${q.length} คน`;
+        if (q.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-slate-400">ยังไม่มีผู้เล่นกด Ready ในขณะนี้...</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = q.map(p => `
+          <tr class="hover:bg-white/5 transition">
+            <td class="py-4 px-4 font-semibold text-white">${p.fullname}</td>
+            <td class="py-4 px-4 text-indigo-300 font-medium">${p.nickname}</td>
+            <td class="py-4 px-4">
+              <span class="px-2.5 py-1 rounded-full text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                ⏳ กำลังรอแอดมิน
+              </span>
+            </td>
+            <td class="py-4 px-4 text-right">
+              <button onclick="adminJoinPlayer('${p.fullname}', '${p.nickname}', '${p.peerId}')"
+                class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition transform active:scale-95">
+                JOIN เล่นด้วยกัน
+              </button>
+            </td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    async function adminJoinPlayer(fullname, nickname, playerPeerId) {
+      clearInterval(queuePollInterval);
+      await startLocalCamera();
+
+      const res = await callGAS({
+        action: "join_match",
+        nickname: nickname,
+        adminPeerId: myPeerId
+      });
+
+      if (res.status === "success") {
+        opponentNickname = nickname;
+        document.getElementById("arena-left-name").innerText = `${fullname} (${nickname})`;
+
+        const call = peer.call(playerPeerId, localStream);
+        activeCall = call;
+        call.on("stream", remoteStream => {
+          attachRemoteStream(remoteStream);
+        });
+
+        enterArena();
+      } else {
+        showToast(res.message || "ไม่สามารถเข้าร่วมได้", "❌");
+        queuePollInterval = setInterval(fetchAdminQueue, 4000);
+      }
+    }
+
+    async function enterArena() {
+      showScreen("screen-arena");
+
+      const qRes = await callGAS({ action: "get_questions" });
+      if (qRes.status === "success") {
+        questionsList = isAdmin ? qRes.adminQuestions : qRes.playerQuestions;
+      }
+
+      if (isAdmin) {
+        document.getElementById("video-right").srcObject = localStream;
+        document.getElementById("btn-admin-ban").classList.remove("hidden");
+        document.getElementById("quiz-box-left").classList.add("hidden");
+        document.getElementById("quiz-box-right").classList.remove("hidden");
+        document.getElementById("quiz-hidden-right").classList.add("hidden");
+        document.getElementById("arena-right-coins").innerText = currentUser.coins;
+      } else {
+        document.getElementById("arena-left-name").innerText = `${currentUser.fullname} (${currentUser.nickname})`;
+        document.getElementById("video-left").srcObject = localStream;
+        document.getElementById("arena-left-coins").innerText = currentUser.coins;
+        startBanWatcherForPlayer();
+      }
+
+      await runSlowCountdown();
+
+      currentQIndex = 0;
+      renderCurrentQuestion();
+      initHandTracking();
+    }
+
+    function runSlowCountdown() {
+      return new Promise(resolve => {
+        const overlay = document.getElementById("countdown-overlay");
+        const numEl = document.getElementById("countdown-number");
+        overlay.classList.remove("hidden");
+
+        let count = 3;
+        numEl.innerText = count;
+
+        const timer = setInterval(() => {
+          count--;
+          if (count > 0) {
+            numEl.classList.remove("countdown-pop");
+            void numEl.offsetWidth;
+            numEl.innerText = count;
+            numEl.classList.add("countdown-pop");
+          } else {
+            clearInterval(timer);
+            overlay.classList.add("hidden");
+            resolve();
+          }
+        }, 1400);
+      });
+    }
+
+    function renderCurrentQuestion() {
+      if (!questionsList || questionsList.length === 0) return;
+      const q = questionsList[currentQIndex % questionsList.length];
+      document.getElementById("arena-question-progress").innerText = `ข้อที่ ${currentQIndex + 1}`;
+
+      if (isAdmin) {
+        document.getElementById("q-text-right").innerText = q.q;
+        document.getElementById("opt1-text-right").innerText = q.c1;
+        document.getElementById("opt2-text-right").innerText = q.c2;
+      } else {
+        document.getElementById("q-text-left").innerText = q.q;
+        document.getElementById("opt1-text-left").innerText = q.c1;
+        document.getElementById("opt2-text-left").innerText = q.c2;
+      }
+    }
+
+    async function adminBanPlayer() {
+      if (!opponentNickname) return;
+      const res = await callGAS({ action: "ban_player", nickname: opponentNickname });
+      if (res.status === "success") {
+        showToast(`สั่งพักบัญชี ${opponentNickname} เป็นเวลา 1 นาทีแล้ว!`, "🚫");
+      }
+    }
+
+    function startBanWatcherForPlayer() {
+      setInterval(async () => {
+        if (isBanned || isShieldActive) return;
+        const res = await callGAS({ action: "check_match", nickname: currentUser.nickname });
+        if (res.status === "success" && res.banStatus && res.banStatus.startsWith("BANNED:")) {
+          const banUntil = Number(res.banStatus.split(":")[1]);
+          const remain = Math.ceil((banUntil - new Date().getTime()) / 1000);
+          if (remain > 0) {
+            triggerPlayerBanScreen(remain);
+          }
+        }
+      }, 3000);
+    }
+
+    function triggerPlayerBanScreen(seconds) {
+      isBanned = true;
+      const overlay = document.getElementById("ban-overlay");
+      const textEl = document.getElementById("ban-countdown-text");
+      overlay.classList.remove("hidden");
+
+      let left = seconds;
+      const timer = setInterval(() => {
+        left--;
+        const s = left < 10 ? "0" + left : left;
+        textEl.innerText = `00:${s}`;
+        if (left <= 0) {
+          clearInterval(timer);
+          isBanned = false;
+          overlay.classList.add("hidden");
+          showToast("พ้นโทษพักบัญชีแล้ว สามารถเล่นต่อได้!", "✅");
+        }
+      }, 1000);
+    }
+
+    function initHandTracking() {
+      const videoEl = isAdmin ? document.getElementById("video-right") : document.getElementById("video-left");
+      const badgeEl = isAdmin ? document.getElementById("gesture-badge-right") : document.getElementById("gesture-badge-left");
+
+      const hands = new Hands({
+        locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      });
+
+      hands.setOptions({
+        maxNumHands: 2,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.7,
+        minTrackingConfidence: 0.65
+      });
+
+      hands.onResults(results => {
+        if (isBanned || answerCooldown) return;
+
+        const landmarksList = results.multiHandLandmarks || [];
+        const handednessList = results.multiHandedness || [];
+
+        if (landmarksList.length === 0) {
+          badgeEl.innerText = "🖐️ รอตรวจจับท่าชูมือ...";
+          return;
+        }
+
+        let leftHandFiveFingers = false;
+        let leftHandVisible = false;
+        let rightHandRaised = false;
+
+        for (let i = 0; i < landmarksList.length; i++) {
+          const lm = landmarksList[i];
+          const rawLabel = handednessList[i].label;
+          const actualHand = rawLabel === "Right" ? "Left" : "Right";
+          const extendedFingers = countExtendedFingers(lm);
+
+          if (actualHand === "Left") {
+            leftHandVisible = true;
+            if (extendedFingers === 5) {
+              leftHandFiveFingers = true;
+            }
+          }
+          if (actualHand === "Right" && extendedFingers >= 3) {
+            rightHandRaised = true;
+          }
+        }
+
+        if (leftHandFiveFingers && !rightHandRaised) {
+          badgeEl.innerText = "✋ ชูมือซ้าย 5 นิ้ว (เลือกตอบข้อ 1)";
+          submitGestureAnswer(1);
+        } else if (rightHandRaised && !leftHandVisible) {
+          badgeEl.innerText = "✋ ชูมือขวา + ซ่อนมือซ้าย (เลือกตอบข้อ 2)";
+          submitGestureAnswer(2);
+        } else if (rightHandRaised && leftHandVisible) {
+          badgeEl.innerText = "⚠️ กรุณาเก็บมือซ้ายไว้ด้านหลังไม่ให้กล้องเห็น!";
+        }
+      });
+
+      const camera = new Camera(videoEl, {
+        onFrame: async () => {
+          await hands.send({ image: videoEl });
+        },
+        width: 640,
+        height: 480
+      });
+      camera.start();
+    }
+
+    function countExtendedFingers(lm) {
+      let count = 0;
+      if (lm[8].y < lm[6].y) count++;
+      if (lm[12].y < lm[10].y) count++;
+      if (lm[16].y < lm[14].y) count++;
+      if (lm[20].y < lm[18].y) count++;
+      if (Math.abs(lm[4].x - lm[2].x) > 0.04) count++;
+      return count;
+    }
+
+    async function submitGestureAnswer(chosenOption) {
+      answerCooldown = true;
+      const q = questionsList[currentQIndex % questionsList.length];
+
+      if (chosenOption === q.ans) {
+        showToast(`ถูกต้อง! รับ +1 เหรียญ (ตอบข้อ ${chosenOption})`, "🎉");
+        const coinRes = await callGAS({ action: "add_coin", nickname: currentUser.nickname });
+        if (coinRes.status === "success") {
+          currentUser.coins = coinRes.coins;
+          if (isAdmin) {
+            document.getElementById("arena-right-coins").innerText = currentUser.coins;
+          } else {
+            document.getElementById("arena-left-coins").innerText = currentUser.coins;
+          }
+        }
+      } else {
+        showToast(`ตอบผิด! เฉลยคือข้อ ${q.ans}`, "❌");
+      }
+
+      setTimeout(() => {
+        currentQIndex++;
+        renderCurrentQuestion();
+        answerCooldown = false;
+      }, 2200);
+    }
+
+    function exitArena() {
+      location.reload();
+    }
+  </script>
+</body>
+</html>
