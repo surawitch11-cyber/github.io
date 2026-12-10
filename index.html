@@ -58,12 +58,10 @@
 </head>
 <body class="antialiased selection:bg-indigo-500 selection:text-white">
 
-  <!-- ลิงก์ Google Apps Script Web App ของคุณ -->
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbwDV8G1kmyfcpMoB8qCord0ZQWfJXlFWVXzPzq9Z2JGuqXHwNYTDDAApJ0Ox6SIuDny/exec";
   </script>
 
-  <!-- Global Toast Notification -->
   <div id="toast" class="fixed top-5 right-5 z-50 hidden transform transition-all duration-300">
     <div class="glass px-5 py-3.5 rounded-2xl border-l-4 border-emerald-400 flex items-center gap-3 shadow-2xl">
       <span id="toast-icon" class="text-xl">✨</span>
@@ -71,9 +69,7 @@
     </div>
   </div>
 
-  <!-- ==========================================
-       1. AUTH SCREEN (เข้าสู่ระบบ / สร้างบัญชี)
-  =========================================== -->
+  <!-- 1. AUTH SCREEN -->
   <div id="screen-auth" class="min-h-screen flex items-center justify-center p-4">
     <div class="glass w-full max-w-md rounded-3xl p-8 relative overflow-hidden">
       <div class="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl"></div>
@@ -89,7 +85,6 @@
         <p class="text-slate-400 text-sm mt-1">เกมตอบคำถามผ่านกล้อง เล่นสดกับคนจริง &amp; Admin Taro</p>
       </div>
 
-      <!-- Tabs -->
       <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900/80 rounded-2xl mb-6 border border-white/5">
         <button id="tab-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-sm font-semibold transition-all bg-indigo-600 text-white shadow-md">
           เข้าสู่ระบบ
@@ -99,7 +94,6 @@
         </button>
       </div>
 
-      <!-- Login Form -->
       <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อเล่นผู้ใช้งาน</label>
@@ -111,7 +105,6 @@
         </button>
       </form>
 
-      <!-- Register Form -->
       <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อ - นามสกุล</label>
@@ -137,12 +130,9 @@
     </div>
   </div>
 
-  <!-- ==========================================
-       2. PLAYER LOBBY & RULES + SHOP
-  =========================================== -->
+  <!-- 2. PLAYER LOBBY & RULES + SHOP -->
   <div id="screen-lobby" class="hidden min-h-screen flex items-center justify-center p-4">
     <div class="glass w-full max-w-2xl rounded-3xl p-6 md:p-8">
-      <!-- Top Bar -->
       <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 rounded-2xl bg-indigo-600/30 border border-indigo-400/30 flex items-center justify-center text-2xl">
@@ -167,7 +157,6 @@
         </div>
       </div>
 
-      <!-- Rules Card -->
       <div class="my-6 bg-slate-900/60 rounded-2xl p-5 border border-white/10 space-y-3">
         <h3 class="text-base font-bold text-indigo-300 flex items-center gap-2">
           📜 กติกาและเงื่อนไขการเล่น
@@ -192,7 +181,6 @@
         </ul>
       </div>
 
-      <!-- Active Shield Banner -->
       <div id="shield-active-banner" class="hidden mb-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-900/60 to-teal-900/60 border border-emerald-400/40 flex items-center justify-between">
         <div class="flex items-center gap-3">
           <span class="text-2xl">🛡️</span>
@@ -207,7 +195,6 @@
         </div>
       </div>
 
-      <!-- Waiting Status -->
       <div id="waiting-box" class="hidden mb-5 p-4 rounded-2xl bg-indigo-950/70 border border-indigo-500/40 text-center space-y-2">
         <div class="inline-block w-6 h-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
         <p id="waiting-msg" class="text-sm font-medium text-indigo-200">กำลังส่งสัญญาณหา Admin Taro กรุณารอสักครู่...</p>
@@ -216,13 +203,11 @@
         </p>
       </div>
 
-      <!-- Action Buttons -->
       <div class="space-y-3">
         <button id="btn-ready" onclick="playerPressReady()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-lg shadow-xl glow-btn transition transform active:scale-[0.99]">
           พร้อมเล่นเกม (READY)
         </button>
 
-        <!-- Shop Button right below Ready -->
         <button onclick="openShopModal()" class="w-full py-3 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border border-amber-400/30 text-amber-300 font-semibold text-sm flex items-center justify-center gap-2 transition">
           <span>🛒</span> ช็อปไอเทมพิเศษ (งดแบน 1 นาที)
         </button>
@@ -255,12 +240,9 @@
     </div>
   </div>
 
-  <!-- ==========================================
-       3. ADMIN TARO DASHBOARD (ตารางคิวผู้เล่น)
-  =========================================== -->
+  <!-- 3. ADMIN TARO DASHBOARD (หน้าจอหลักของแอดมิน: ตารางรายชื่อผู้เล่น + ปุ่ม JOIN เท่านั้น) -->
   <div id="screen-admin" class="hidden min-h-screen p-4 md:p-8">
     <div class="max-w-5xl mx-auto space-y-6">
-      <!-- Admin Header -->
       <div class="glass rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-4">
           <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-3xl shadow-lg">
@@ -269,9 +251,9 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-xl font-extrabold text-white">แอดมินทาโร่ (Admin Taro)</h1>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ONLINE</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ADMIN</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">หน้าจอควบคุมห้องแข่งขัน • ไม่ต้องกด Ready สามารถกด Join ผู้เล่นจริงได้ทันที</p>
+            <p class="text-xs text-slate-400 mt-0.5">หน้าตารางผู้เล่นที่กด Ready • กดปุ่ม JOIN สีเขียวเพื่อเข้าร่วมเล่นได้ทันที (ไม่ต้องกด Ready)</p>
           </div>
         </div>
         <div class="flex items-center gap-3">
@@ -284,11 +266,10 @@
         </div>
       </div>
 
-      <!-- Queue Table Card -->
       <div class="glass rounded-3xl p-6 overflow-hidden">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-lg font-bold text-white flex items-center gap-2">
-            📋 ตารางรายชื่อผู้เล่นที่กด Ready รออยู่
+            📋 ตารางรายชื่อผู้เล่นที่รอเข้าเล่น
           </h2>
           <span id="admin-queue-count" class="text-xs text-slate-400">กำลังค้นหาผู้เล่น...</span>
         </div>
@@ -314,12 +295,8 @@
     </div>
   </div>
 
-  <!-- ==========================================
-       4. SPLIT-SCREEN ARENA (หน้าจอแบ่งครึ่งแข่งสด)
-  =========================================== -->
+  <!-- 4. SPLIT-SCREEN ARENA -->
   <div id="screen-arena" class="hidden fixed inset-0 bg-slate-950 flex flex-col z-40">
-
-    <!-- Countdown Overlay (3.. 2.. 1.. ช้าๆ) -->
     <div id="countdown-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center">
       <p class="text-indigo-300 text-lg font-medium mb-2 tracking-widest uppercase">เตรียมตัวเปิดกล้องและตั้งท่ามือ</p>
       <div id="countdown-number" class="text-9xl font-black text-white countdown-pop drop-shadow-[0_0_35px_rgba(99,102,241,0.9)]">
@@ -327,7 +304,6 @@
       </div>
     </div>
 
-    <!-- Ban Overlay (เมื่อผู้เล่นถูกแบน 1 นาที) -->
     <div id="ban-overlay" class="hidden fixed inset-0 z-50 bg-rose-950/95 backdrop-blur-lg flex flex-col items-center justify-center p-6 text-center">
       <div class="w-20 h-20 rounded-full bg-rose-500/20 border-2 border-rose-500 flex items-center justify-center text-4xl mb-4 animate-bounce">
         🚫
@@ -340,7 +316,6 @@
       </div>
     </div>
 
-    <!-- Top Arena Bar -->
     <div class="h-14 bg-slate-900/90 border-b border-white/10 px-4 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-3">
         <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1.5">
@@ -350,7 +325,6 @@
       </div>
 
       <div class="flex items-center gap-3">
-        <!-- Admin Ban Button (เห็นเฉพาะฝั่งแอดมิน) -->
         <button id="btn-admin-ban" onclick="adminBanPlayer()" class="hidden px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg transition">
           🚫 Ban ผู้เล่น (1 นาที)
         </button>
@@ -360,16 +334,12 @@
       </div>
     </div>
 
-    <!-- Main Split Screen (ซ้าย: ผู้เล่น | ขีดสีขาวคั่นกลาง | ขวา: Admin Taro) -->
     <div class="flex-1 grid grid-cols-1 md:grid-cols-2 relative overflow-hidden">
-
-      <!-- เส้นสีขาวคั่นกลางหน้าจอ -->
       <div class="hidden md:block absolute top-0 bottom-0 left-1/2 w-[3px] bg-white z-20 shadow-[0_0_15px_rgba(255,255,255,0.8)]"></div>
       <div class="block md:hidden absolute left-0 right-0 top-1/2 h-[3px] bg-white z-20"></div>
 
-      <!-- ================= ฝั่งซ้าย: ชื่อผู้เล่น ================= -->
+      <!-- ฝั่งซ้าย: ชื่อผู้เล่น -->
       <div class="relative flex flex-col justify-between p-4 bg-slate-900/40 overflow-hidden">
-        <!-- Header ชื่อซ้าย -->
         <div class="z-10 flex items-center justify-between">
           <div class="px-4 py-1.5 rounded-full bg-indigo-600/90 text-white font-bold text-sm shadow-lg flex items-center gap-2">
             <span>👤</span>
@@ -380,18 +350,14 @@
           </div>
         </div>
 
-        <!-- Video Box ซ้าย -->
         <div class="relative my-2 flex-1 rounded-2xl overflow-hidden bg-slate-950 border border-white/10 flex items-center justify-center">
           <video id="video-left" autoplay playsinline muted class="w-full h-full object-cover mirror-video"></video>
           <canvas id="canvas-left" class="absolute inset-0 w-full h-full pointer-events-none mirror-video"></canvas>
-
-          <!-- Hand Gesture Indicator -->
           <div id="gesture-badge-left" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-md text-xs font-semibold text-slate-200 border border-white/10">
             🖐️ รอตรวจจับท่าชูมือ...
           </div>
         </div>
 
-        <!-- Question Box ฝั่งซ้าย (แสดงเฉพาะเมื่อเราคือผู้เล่น) -->
         <div id="quiz-box-left" class="z-10 glass rounded-2xl p-4 border border-indigo-400/30">
           <p id="q-text-left" class="text-sm md:text-base font-bold text-white mb-2.5">กำลังโหลดคำถาม...</p>
           <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -407,30 +373,26 @@
         </div>
       </div>
 
-      <!-- ================= ฝั่งขวา: Admin Taro ================= -->
+      <!-- ฝั่งขวา: แอดมินทาโร่ -->
       <div class="relative flex flex-col justify-between p-4 bg-slate-900/40 overflow-hidden">
-        <!-- Header ชื่อขวา -->
         <div class="z-10 flex items-center justify-between">
           <div class="px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-extrabold text-sm shadow-lg flex items-center gap-2">
             <span>👑</span>
-            <span>Admin Taro</span>
+            <span>แอดมินทาโร่</span>
           </div>
           <div class="px-3 py-1 rounded-full bg-black/60 border border-amber-400/40 text-amber-300 text-xs font-bold">
             🪙 <span id="arena-right-coins">0</span> เหรียญ
           </div>
         </div>
 
-        <!-- Video Box ขวา -->
         <div class="relative my-2 flex-1 rounded-2xl overflow-hidden bg-slate-950 border border-white/10 flex items-center justify-center">
           <video id="video-right" autoplay playsinline muted class="w-full h-full object-cover mirror-video"></video>
           <canvas id="canvas-right" class="absolute inset-0 w-full h-full pointer-events-none mirror-video"></canvas>
-
           <div id="gesture-badge-right" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-md text-xs font-semibold text-slate-200 border border-white/10">
             🖐️ รอตรวจจับท่าชูมือ...
           </div>
         </div>
 
-        <!-- Question Box ฝั่งขวา (แสดงเฉพาะเมื่อเราคือ Admin Taro - คนละชุดคำถามกัน) -->
         <div id="quiz-box-right" class="hidden z-10 glass rounded-2xl p-4 border border-amber-400/30">
           <p id="q-text-right" class="text-sm md:text-base font-bold text-white mb-2.5">กำลังโหลดคำถามแอดมิน...</p>
           <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -445,18 +407,13 @@
           </div>
         </div>
 
-        <!-- Placeholder เมื่อผู้เล่นมองฝั่งแอดมิน (ซ่อนคำถามแอดมินเพื่อไม่ให้ลอก) -->
         <div id="quiz-hidden-right" class="z-10 glass rounded-2xl p-4 border border-white/10 text-center">
-          <p class="text-xs text-slate-400">🔒 คำถามฝั่ง <strong class="text-amber-300">Admin Taro</strong> เป็นชุดคำถามแยกเฉพาะตัว (ป้องกันการลอกคำตอบ)</p>
+          <p class="text-xs text-slate-400">🔒 คำถามฝั่ง <strong class="text-amber-300">แอดมินทาโร่</strong> เป็นชุดคำถามแยกเฉพาะตัว (ป้องกันการลอกคำตอบ)</p>
         </div>
       </div>
-
     </div>
   </div>
 
-  <!-- ==========================================
-       JAVASCRIPT LOGIC
-  =========================================== -->
   <script>
     let currentUser = null;
     let isAdmin = false;
@@ -548,16 +505,17 @@
       btn.disabled = true;
       btn.innerText = "กำลังตรวจสอบบัญชี...";
 
-      if (inputName.toLowerCase() === "ad@mintaro") {
+      const adminKeys = ["taro", "ad@mintaro", "admin taro", "แอดมินทาโร่"];
+      if (adminKeys.includes(inputName.toLowerCase())) {
         isAdmin = true;
-        currentUser = { fullname: "แอดมินทาโร่", nickname: "Admin Taro", age: 26, coins: 999 };
+        currentUser = { fullname: "แอดมินทาโร่", nickname: "แอดมินทาโร่", age: 26, coins: 999 };
         initPeer();
         showScreen("screen-admin");
         fetchAdminQueue();
         queuePollInterval = setInterval(fetchAdminQueue, 4000);
         btn.disabled = false;
         btn.innerText = "เข้าสู่ระบบ";
-        showToast("ยินดีต้อนรับ แอดมินทาโร่!", "👑");
+        showToast("ยินดีต้อนรับ แอดมินทาโร่", "👑");
         return;
       }
 
@@ -674,7 +632,7 @@
       await startLocalCamera();
       const btn = document.getElementById("btn-ready");
       btn.disabled = true;
-      btn.innerText = "กำลังรอ Admin Taro กดเข้าร่วม...";
+      btn.innerText = "กำลังรอแอดมินทาโร่กดเข้าร่วม...";
 
       document.getElementById("waiting-box").classList.remove("hidden");
       document.getElementById("admin-absent-msg").classList.add("hidden");
@@ -697,7 +655,7 @@
         if (res.status === "success" && res.matchStatus === "playing") {
           clearInterval(matchPollInterval);
           clearTimeout(adminAbsentTimeout);
-          opponentNickname = "Admin Taro";
+          opponentNickname = "แอดมินทาโร่";
           enterArena();
         }
       }, 2500);
@@ -721,13 +679,13 @@
             <td class="py-4 px-4 text-indigo-300 font-medium">${p.nickname}</td>
             <td class="py-4 px-4">
               <span class="px-2.5 py-1 rounded-full text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                ⏳ กำลังรอแอดมิน
+                ⏳ พร้อมเล่นรออยู่
               </span>
             </td>
             <td class="py-4 px-4 text-right">
               <button onclick="adminJoinPlayer('${p.fullname}', '${p.nickname}', '${p.peerId}')"
                 class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition transform active:scale-95">
-                JOIN เล่นด้วยกัน
+                JOIN
               </button>
             </td>
           </tr>
