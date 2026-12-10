@@ -5,18 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Live Quiz Arena | แอดมินทาโร่</title>
 
-  <!-- Google Fonts: Prompt -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- PeerJS for Live Camera Call between Real Users -->
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-
-  <!-- MediaPipe Hands for Hand Gesture Recognition -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -130,7 +124,7 @@
     </div>
   </div>
 
-  <!-- 2. PLAYER LOBBY & RULES + SHOP (เฉพาะผู้เล่นทั่วไปเท่านั้น) -->
+  <!-- 2. PLAYER LOBBY & RULES + SHOP -->
   <div id="screen-lobby" class="hidden min-h-screen flex items-center justify-center p-4">
     <div class="glass w-full max-w-2xl rounded-3xl p-6 md:p-8">
       <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
@@ -197,7 +191,7 @@
 
       <div id="waiting-box" class="hidden mb-5 p-4 rounded-2xl bg-indigo-950/70 border border-indigo-500/40 text-center space-y-2">
         <div class="inline-block w-6 h-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
-        <p id="waiting-msg" class="text-sm font-medium text-indigo-200">กำลังส่งสัญญาณหาแอดมินทาโร่ กรุณารอสักครู่...</p>
+        <p id="waiting-msg" class="text-sm font-medium text-indigo-200">พร้อมแล้ว! กำลังรอแอดมินทาโร่กดเข้าร่วม...</p>
         <p id="admin-absent-msg" class="hidden text-sm font-bold text-rose-400 bg-rose-950/60 py-2 px-3 rounded-xl border border-rose-500/30">
           ⚠️ แอดมินยังไม่อยู่ (รอเกิน 1 นาทีแล้ว สามารถรอต่อหรือลองใหม่ภายหลัง)
         </p>
@@ -240,7 +234,7 @@
     </div>
   </div>
 
-  <!-- 3. ADMIN TARO DASHBOARD (ตารางรายชื่อผู้เล่นที่มีปุ่ม JOIN สีเขียวล้วนๆ) -->
+  <!-- 3. ADMIN TARO DASHBOARD -->
   <div id="screen-admin" class="hidden min-h-screen p-4 md:p-8">
     <div class="max-w-5xl mx-auto space-y-6">
       <div class="glass rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
@@ -253,7 +247,7 @@
               <h1 class="text-xl font-extrabold text-white">แอดมินทาโร่</h1>
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ADMIN</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">ตารางผู้เล่นที่กด Ready รอเข้าร่วม • กดปุ่ม JOIN สีเขียวเพื่อเริ่มเล่นทันที</p>
+            <p class="text-xs text-slate-400 mt-0.5">ตารางผู้เล่นที่กด Ready รอเข้าร่วม • กดปุ่ม JOIN สีเขียวเพื่อเปิดกล้องเล่นทันที</p>
           </div>
         </div>
         <div class="flex items-center gap-3">
@@ -338,7 +332,7 @@
       <div class="hidden md:block absolute top-0 bottom-0 left-1/2 w-[3px] bg-white z-20 shadow-[0_0_15px_rgba(255,255,255,0.8)]"></div>
       <div class="block md:hidden absolute left-0 right-0 top-1/2 h-[3px] bg-white z-20"></div>
 
-      <!-- ฝั่งซ้าย: ชื่อผู้เล่น -->
+      <!-- ฝั่งซ้าย: ผู้เล่น -->
       <div class="relative flex flex-col justify-between p-4 bg-slate-900/40 overflow-hidden">
         <div class="z-10 flex items-center justify-between">
           <div class="px-4 py-1.5 rounded-full bg-indigo-600/90 text-white font-bold text-sm shadow-lg flex items-center gap-2">
@@ -509,7 +503,7 @@
       if (adminKeys.includes(inputName.toLowerCase())) {
         isAdmin = true;
         currentUser = { fullname: "แอดมินทาโร่", nickname: "ทาโร่", age: 9, coins: 0 };
-        initPeer();
+        await initPeer();
         showScreen("screen-admin");
         fetchAdminQueue();
         queuePollInterval = setInterval(fetchAdminQueue, 4000);
@@ -527,7 +521,7 @@
         if (res.user.role === "admin") {
           isAdmin = true;
           currentUser = { fullname: "แอดมินทาโร่", nickname: "ทาโร่", age: 9, coins: 0 };
-          initPeer();
+          await initPeer();
           showScreen("screen-admin");
           fetchAdminQueue();
           queuePollInterval = setInterval(fetchAdminQueue, 4000);
@@ -539,7 +533,7 @@
         document.getElementById("lobby-player-name").innerText = `${currentUser.fullname} (${currentUser.nickname})`;
         document.getElementById("lobby-player-sub").innerText = `อายุ ${currentUser.age} ปี`;
         document.getElementById("lobby-coins").innerText = currentUser.coins;
-        initPeer();
+        await initPeer();
         showScreen("screen-lobby");
         showToast(`เข้าสู่ระบบสำเร็จ สวัสดี ${currentUser.nickname}`, "🎉");
       } else {
@@ -554,17 +548,27 @@
     }
 
     function initPeer() {
-      peer = new Peer();
-      peer.on("open", id => {
-        myPeerId = id;
-      });
-
-      peer.on("call", async call => {
-        await startLocalCamera();
-        call.answer(localStream);
-        activeCall = call;
-        call.on("stream", remoteStream => {
-          attachRemoteStream(remoteStream);
+      return new Promise(resolve => {
+        if (peer && myPeerId) {
+          resolve(myPeerId);
+          return;
+        }
+        peer = new Peer();
+        peer.on("open", id => {
+          myPeerId = id;
+          resolve(id);
+        });
+        peer.on("error", err => {
+          console.error("Peer error:", err);
+          resolve(myPeerId);
+        });
+        peer.on("call", async call => {
+          await startLocalCamera();
+          call.answer(localStream);
+          activeCall = call;
+          call.on("stream", remoteStream => {
+            attachRemoteStream(remoteStream);
+          });
         });
       });
     }
@@ -640,9 +644,11 @@
 
     async function playerPressReady() {
       await startLocalCamera();
+      const peerIdReady = await initPeer();
+
       const btn = document.getElementById("btn-ready");
       btn.disabled = true;
-      btn.innerText = "กำลังรอแอดมินทาโร่กดเข้าร่วม...";
+      btn.innerText = "พร้อมเล่นแล้ว! กำลังรอแอดมินกด JOIN...";
 
       document.getElementById("waiting-box").classList.remove("hidden");
       document.getElementById("admin-absent-msg").classList.add("hidden");
@@ -651,7 +657,7 @@
         action: "ready",
         fullname: currentUser.fullname,
         nickname: currentUser.nickname,
-        peerId: myPeerId
+        peerId: peerIdReady
       });
 
       clearTimeout(adminAbsentTimeout);
@@ -689,7 +695,7 @@
             <td class="py-4 px-4 text-indigo-300 font-medium">${p.nickname}</td>
             <td class="py-4 px-4">
               <span class="px-2.5 py-1 rounded-full text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                ⏳ พร้อมเล่นรออยู่
+                ⏳ พร้อมเล่นอยู่
               </span>
             </td>
             <td class="py-4 px-4 text-right">
@@ -706,22 +712,25 @@
     async function adminJoinPlayer(fullname, nickname, playerPeerId) {
       clearInterval(queuePollInterval);
       await startLocalCamera();
+      const adminId = await initPeer();
 
       const res = await callGAS({
         action: "join_match",
         nickname: nickname,
-        adminPeerId: myPeerId
+        adminPeerId: adminId
       });
 
       if (res.status === "success") {
         opponentNickname = nickname;
         document.getElementById("arena-left-name").innerText = `${fullname} (${nickname})`;
 
-        const call = peer.call(playerPeerId, localStream);
-        activeCall = call;
-        call.on("stream", remoteStream => {
-          attachRemoteStream(remoteStream);
-        });
+        if (playerPeerId) {
+          const call = peer.call(playerPeerId, localStream);
+          activeCall = call;
+          call.on("stream", remoteStream => {
+            attachRemoteStream(remoteStream);
+          });
+        }
 
         enterArena();
       } else {
