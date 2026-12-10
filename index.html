@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Quiz Arena | Admin Taro</title>
+  <title>Live Quiz Arena | แอดมินทาโร่</title>
 
   <!-- Google Fonts: Prompt -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,7 +82,7 @@
         <h1 class="text-2xl font-bold bg-gradient-to-r from-white via-indigo-200 to-emerald-200 bg-clip-text text-transparent">
           Live Quiz Arena
         </h1>
-        <p class="text-slate-400 text-sm mt-1">เกมตอบคำถามผ่านกล้อง เล่นสดกับคนจริง &amp; Admin Taro</p>
+        <p class="text-slate-400 text-sm mt-1">เกมตอบคำถามผ่านกล้อง เล่นสดกับคนจริง &amp; แอดมินทาโร่</p>
       </div>
 
       <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900/80 rounded-2xl mb-6 border border-white/5">
@@ -130,7 +130,7 @@
     </div>
   </div>
 
-  <!-- 2. PLAYER LOBBY & RULES + SHOP -->
+  <!-- 2. PLAYER LOBBY & RULES + SHOP (เฉพาะผู้เล่นทั่วไปเท่านั้น) -->
   <div id="screen-lobby" class="hidden min-h-screen flex items-center justify-center p-4">
     <div class="glass w-full max-w-2xl rounded-3xl p-6 md:p-8">
       <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10">
@@ -164,7 +164,7 @@
         <ul class="space-y-2.5 text-sm text-slate-300">
           <li class="flex items-start gap-2.5">
             <span class="text-emerald-400 font-bold">1.</span>
-            <span>ระบบจะ<strong>เปิดกล้องอัตโนมัติ</strong> (และ<strong>ปิดไมโครโฟน</strong>) คุณและ <strong>Admin Taro</strong> จะเห็นหน้ากันสดๆ แบบคนจริงเล่นด้วยกัน</span>
+            <span>ระบบจะ<strong>เปิดกล้องอัตโนมัติ</strong> (และ<strong>ปิดไมโครโฟน</strong>) คุณและ <strong>แอดมินทาโร่</strong> จะเห็นหน้ากันสดๆ แบบคนจริงเล่นด้วยกัน</span>
           </li>
           <li class="flex items-start gap-2.5">
             <span class="text-emerald-400 font-bold">2.</span>
@@ -197,7 +197,7 @@
 
       <div id="waiting-box" class="hidden mb-5 p-4 rounded-2xl bg-indigo-950/70 border border-indigo-500/40 text-center space-y-2">
         <div class="inline-block w-6 h-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
-        <p id="waiting-msg" class="text-sm font-medium text-indigo-200">กำลังส่งสัญญาณหา Admin Taro กรุณารอสักครู่...</p>
+        <p id="waiting-msg" class="text-sm font-medium text-indigo-200">กำลังส่งสัญญาณหาแอดมินทาโร่ กรุณารอสักครู่...</p>
         <p id="admin-absent-msg" class="hidden text-sm font-bold text-rose-400 bg-rose-950/60 py-2 px-3 rounded-xl border border-rose-500/30">
           ⚠️ แอดมินยังไม่อยู่ (รอเกิน 1 นาทีแล้ว สามารถรอต่อหรือลองใหม่ภายหลัง)
         </p>
@@ -240,7 +240,7 @@
     </div>
   </div>
 
-  <!-- 3. ADMIN TARO DASHBOARD (หน้าจอหลักของแอดมิน: ตารางรายชื่อผู้เล่น + ปุ่ม JOIN เท่านั้น) -->
+  <!-- 3. ADMIN TARO DASHBOARD (ตารางรายชื่อผู้เล่นที่มีปุ่ม JOIN สีเขียวล้วนๆ) -->
   <div id="screen-admin" class="hidden min-h-screen p-4 md:p-8">
     <div class="max-w-5xl mx-auto space-y-6">
       <div class="glass rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
@@ -250,10 +250,10 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-xl font-extrabold text-white">แอดมินทาโร่ (Admin Taro)</h1>
+              <h1 class="text-xl font-extrabold text-white">แอดมินทาโร่</h1>
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ADMIN</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">หน้าตารางผู้เล่นที่กด Ready • กดปุ่ม JOIN สีเขียวเพื่อเข้าร่วมเล่นได้ทันที (ไม่ต้องกด Ready)</p>
+            <p class="text-xs text-slate-400 mt-0.5">ตารางผู้เล่นที่กด Ready รอเข้าร่วม • กดปุ่ม JOIN สีเขียวเพื่อเริ่มเล่นทันที</p>
           </div>
         </div>
         <div class="flex items-center gap-3">
@@ -269,9 +269,9 @@
       <div class="glass rounded-3xl p-6 overflow-hidden">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-lg font-bold text-white flex items-center gap-2">
-            📋 ตารางรายชื่อผู้เล่นที่รอเข้าเล่น
+            📋 ตารางผู้เล่นที่พร้อมเล่น
           </h2>
-          <span id="admin-queue-count" class="text-xs text-slate-400">กำลังค้นหาผู้เล่น...</span>
+          <span id="admin-queue-count" class="text-xs text-slate-400">กำลังโหลดตาราง...</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -505,10 +505,10 @@
       btn.disabled = true;
       btn.innerText = "กำลังตรวจสอบบัญชี...";
 
-      const adminKeys = ["taro", "ad@mintaro", "admin taro", "แอดมินทาโร่"];
+      const adminKeys = ["ทาโร่", "taro", "ad@mintaro", "admin taro", "แอดมินทาโร่"];
       if (adminKeys.includes(inputName.toLowerCase())) {
         isAdmin = true;
-        currentUser = { fullname: "แอดมินทาโร่", nickname: "แอดมินทาโร่", age: 26, coins: 999 };
+        currentUser = { fullname: "แอดมินทาโร่", nickname: "ทาโร่", age: 9, coins: 0 };
         initPeer();
         showScreen("screen-admin");
         fetchAdminQueue();
@@ -524,6 +524,16 @@
       btn.innerText = "เข้าสู่ระบบ";
 
       if (res.status === "success") {
+        if (res.user.role === "admin") {
+          isAdmin = true;
+          currentUser = { fullname: "แอดมินทาโร่", nickname: "ทาโร่", age: 9, coins: 0 };
+          initPeer();
+          showScreen("screen-admin");
+          fetchAdminQueue();
+          queuePollInterval = setInterval(fetchAdminQueue, 4000);
+          return;
+        }
+
         isAdmin = false;
         currentUser = res.user;
         document.getElementById("lobby-player-name").innerText = `${currentUser.fullname} (${currentUser.nickname})`;
@@ -668,7 +678,7 @@
 
       if (res.status === "success") {
         const q = res.queue;
-        countEl.innerText = `กำลังรอ ${q.length} คน`;
+        countEl.innerText = `พร้อมเล่น ${q.length} คน`;
         if (q.length === 0) {
           tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-slate-400">ยังไม่มีผู้เล่นกด Ready ในขณะนี้...</td></tr>`;
           return;
